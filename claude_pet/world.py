@@ -144,7 +144,8 @@ class World:
         self.platforms = self.term_platforms + self.win_platforms + self.vis_platforms
 
     def terminal_areas(self):
-        """Wo die genaue Textwelt des Terminals gilt: beim Windows Terminal das ganze Fenster, in
+        """Wo die genaue Textwelt des Terminals gilt: beim Windows Terminal (Mac: Terminal.app/iTerm2)
+        das ganze Fenster, in
         VS Code/Cursor nur die Terminal-Flächen – Editor (Code), Seitenleiste usw. sind dort ganz
         normale Fensterinhalte, auf denen die Bildanalyse Ebenen findet."""
         if not self.ok:

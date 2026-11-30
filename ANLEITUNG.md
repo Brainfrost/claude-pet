@@ -4,7 +4,8 @@ Ein kleines Pixel-Haustier, das auf dem Text deiner Claude-Code-Sessions lebt: J
 Windows Terminal oder im Terminal von VS Code/Cursor ist für das Pet ein Boden. Es läuft darauf herum, schläft, frisst Bugs, kommentiert,
 was Claude gerade macht, und holt dich, wenn eine Session fertig ist.
 
-> **Mac?** Siehe [Mac (macOS)](#mac-macos) weiter unten – dort lebt das Pet im Terminal von VS Code/Cursor.
+> **Mac?** Siehe [Mac (macOS)](#mac-macos) weiter unten – dort lebt das Pet in Terminal.app, iTerm2 oder
+> im Terminal von VS Code/Cursor.
 
 ## Voraussetzungen
 
@@ -35,11 +36,13 @@ neben der Uhr, eventuell unter `^`.
 
 ## Mac (macOS)
 
-Auf dem Mac lebt das Pet im **Terminal von VS Code oder Cursor** (Terminal.app/iTerm2 noch nicht).
+Auf dem Mac lebt das Pet in **Terminal.app**, **iTerm2** oder im **Terminal von VS Code/Cursor** – dort,
+wo du zuletzt gearbeitet hast. Für Terminal.app und iTerm2 braucht es keine Erweiterung, nur die Freigabe
+„Bedienungshilfen“ (Schritt 3).
 
 **Voraussetzungen:** macOS 14 (Sonoma) oder neuer auf Intel-Macs, auf Apple-Silicon-Macs (M1 …) jedes
 aktuelle macOS; **Python 3.11+** (`brew install python@3.12` oder von python.org – das mitgelieferte
-Python von macOS ist zu alt); VS Code oder Cursor; Claude Code wie oben.
+Python von macOS ist zu alt); Claude Code wie oben. VS Code/Cursor nur, wenn du dort arbeitest.
 
 1. Ordner holen (git oder ZIP, wie oben).
 2. **`install.command` doppelklicken.** (Sagt macOS „kann nicht geöffnet werden“: Rechtsklick →
@@ -47,7 +50,8 @@ Python von macOS ist zu alt); VS Code oder Cursor; Claude Code wie oben.
    Erweiterung in VS Code/Cursor, legt den Autostart an und startet das Pet.
 3. **Freigabe „Bedienungshilfen“ erteilen** – einmalig: Systemeinstellungen → Datenschutz & Sicherheit
    → Bedienungshilfen → **„Python“** einschalten. Danach `start.command` doppelklicken.
-   Damit findet das Pet das Terminal in VS Code/Cursor. **Bildschirmaufnahme braucht es nicht** (die
+   Damit liest das Pet den Text in Terminal.app/iTerm2 und findet das Terminal in VS Code/Cursor.
+   **Bildschirmaufnahme braucht es nicht** (die
    würde macOS jeden Monat neu abfragen).
 4. Adoptieren wie oben. Das Pet sitzt dann **oben in der Menüleiste** (deine Figur), nicht im Dock.
 
@@ -55,7 +59,8 @@ Auf dem Mac gibt es **noch nicht**: Ruhemodus bei Calls (Vollbild geht), Ausflü
 (Fensterkanten gehen). `update.command`, `uninstall.command` und `start.command` funktionieren wie unter Windows.
 
 **Klappt etwas nicht?** `diagnose.command` doppelklicken. Es zeigt, ob die Freigabe da ist, ob das Pet
-läuft, ob die Erweiterung installiert ist und welche Terminals es in VS Code findet – und legt die
+läuft, was es in Terminal.app/iTerm2 lesen kann, ob die Erweiterung installiert ist und welche Terminals
+es in VS Code findet – und legt die
 Ausgabe als `claude-pet-diagnose.txt` auf den Schreibtisch. Die bitte weiterschicken (enthält keine
 Terminal-Inhalte).
 
@@ -163,8 +168,11 @@ Deine Daten liegen in `%LOCALAPPDATA%\claude-pet\` (Pet, Einstellungen, Tagebuch
 - **Kein Tray-Symbol:** `start.cmd` doppelklicken.
 - **Keine Sprechblasen von Haiku:** Ist `claude` im PATH (`claude --version` in einem neuen Terminal)?
   Steht die Redefreude auf „Aus“?
-- **Mac: Pet findet das Terminal in VS Code nicht:** Freigabe „Bedienungshilfen“ für „Python“ erteilt?
-  Danach `start.command`. Sonst `diagnose.command` ausführen und die Ausgabe schicken.
+- **Mac: Pet findet das Terminal nicht (Terminal.app, iTerm2 oder VS Code):** Freigabe „Bedienungshilfen“
+  für „Python“ erteilt? Danach `start.command`. Sonst `diagnose.command` ausführen und die Ausgabe schicken.
+- **Mac: Pet erkennt nicht, ob Claude fertig ist (Terminal.app/iTerm2):** Das liest es aus dem Fenster-
+  bzw. Reitertitel, den Claude Code setzt (✳ …). `diagnose.command` zeigt, was im Titel ankommt; fehlt das
+  ✳, in den Profil-Einstellungen des Terminals (Fenster/Titel) prüfen, ob der Titel angezeigt wird.
 - **Diagnose:** `.venv\Scripts\python -m claude_pet.diagnose` (Mac: `diagnose.command`) zeigt, was das Pet sieht.
 - **Log:** `%LOCALAPPDATA%\claude-pet\pet.log` (Mac: `~/Library/Application Support/claude-pet/pet.log`).
   Bei Fehlern bitte mitschicken.

@@ -66,6 +66,7 @@ def check_pet():
             with open(log, encoding="utf-8", errors="replace") as f:
                 tail = f.readlines()[-400:]
             for marker in ("Kanal für VS Code", "VS-Code-Erweiterung verbunden", "VS Code/Cursor (Fenster",
+                           "Terminal (Fenster",
                            "Bedienungshilfen", "Pet zieht um", "abgestürzt", "Traceback"):
                 hits = [t.strip() for t in tail if marker in t]
                 if hits:
@@ -99,6 +100,34 @@ def check_extension():
         ok, out = vsix._run(cli, "--list-extensions", "--show-versions")
         hit = [x for x in out.splitlines() if x.lower().startswith(ext.lower())]
         line(OK if hit else FAIL, f"{name}: " + (hit[0] if hit else "nicht installiert – `python -m claude_pet.vsix`"))
+
+
+def check_mac_terminal():
+    if sys.platform != "darwin":
+        return
+    section("Terminal.app / iTerm2 (was das Pet sieht)")
+    import logging
+    logging.basicConfig(level=logging.INFO, format="    (log) %(message)s")
+    from . import osapi
+    from .macterm import MacTerminalReader
+    wins = osapi.find_terminal_windows()
+    if not wins:
+        line(WARN, "kein sichtbares Terminal.app-/iTerm2-Fenster (nicht minimiert, auf diesem Schreibtisch)")
+        return
+    reader = MacTerminalReader()
+    for w in wins:
+        t0 = time.perf_counter()
+        snap = reader.poll(w)
+        ms = (time.perf_counter() - t0) * 1000
+        line(OK, f"Fenster {w} ({osapi.class_name(w)}): {osapi.window_rect(w)}, Abfrage {ms:.0f} ms")
+        for t in snap.tabs:
+            line(OK, f"  Reiter{' (aktiv)' if t.selected else ''}: {t.name[:60]!r} – Zustand {t.state}, {t.rect}")
+        if not snap.panes:
+            line(FAIL, "  kein Text lesbar – Freigabe „Bedienungshilfen“? Log-Zeile „Terminal (Fenster …)“ oben")
+        for p in snap.panes:
+            filled = sum(1 for _, s in p.lines if s.strip())
+            line(OK, f"  Fläche {p.rect}: {len(p.lines)} Zeilen ({filled} mit Text), "
+                     f"Zelle {p.cell_w:.1f}×{p.line_h:.1f}, erste Zeile bei y={p.lines[0][0] if p.lines else '-'}")
 
 
 def check_terminals():
@@ -151,7 +180,7 @@ def main():
     global _APP
     from PyQt6.QtWidgets import QApplication
     _APP = QApplication.instance() or QApplication([])     # für Bildschirm-Infos und QLocalSocket
-    steps = [check_packages, check_permissions, check_pet, check_extension, check_terminals]
+    steps = [check_packages, check_permissions, check_pet, check_mac_terminal, check_extension, check_terminals]
     for step in steps:
         try:
             step()

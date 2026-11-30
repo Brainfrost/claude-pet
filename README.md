@@ -55,6 +55,7 @@ python -m venv .venv
 | `settings.py` / `quiet.py` / `profile.py` | Einstellungen + Autostart (Registry bzw. LaunchAgent), Ruhemodus, Steckbrief |
 | `osapi.py` → `winapi.py` / `macapi.py` | Betriebssystem-Schicht: Fensterliste, Vordergrund, Maus, Overlays, Leerlauf, Einzelinstanz |
 | `macax.py` | Mac: Terminals in VS Code/Cursor über die Bedienungshilfen (AX) finden |
+| `macterm.py` | Mac: Text, Lage und Reiter von Terminal.app/iTerm2 über die Bedienungshilfen lesen |
 | `gdi.py` | Windows: Bildschirmaufnahme für `vision.py` (Mac: keine – bräuchte „Bildschirmaufnahme“) |
 | `paths.py` / `diagnose.py` | Datenordner je System; Diagnose „was sieht das Pet?“ (`python -m claude_pet.diagnose`) |
 
@@ -76,8 +77,12 @@ xterm.js zeichnet auf ein Canvas, UIA sieht dort keinen Text. Deshalb:
 
 ### macOS
 
-- Nur VS Code/Cursor (kein Windows Terminal; Terminal.app/iTerm2 noch nicht). Text wie oben über die
-  Erweiterung (Unix-Socket `$TMPDIR/claude-pet-<user>`).
+- **Terminal.app/iTerm2** (`macterm.py`, ohne Erweiterung): Textfeld (`AXTextArea` in einer
+  `AXScrollArea`) per Bedienungshilfen; sichtbarer Text über `AXVisibleCharacterRange` +
+  `AXStringForRange`, Lage, Zellbreite und Zeilenhöhe über `AXBoundsForRange` zweier Zeichen (Notwege:
+  Textende aus `AXValue`, geschätzte Zellgröße). Reiter aus `AXTabGroup`, sonst dient die Titelleiste als
+  Reiter; der ✳/Spinner-Teil wird aus dem Titel geschnitten. Hochscrollen sieht das Pet hier.
+- **VS Code/Cursor:** Text wie oben über die Erweiterung (Unix-Socket `$TMPDIR/claude-pet-<user>`).
 - Geometrie über die **Bedienungshilfen** (`macax.py`): Electron per `AXManualAccessibility` einschalten,
   Eingabefelder per `AXUIElementsForSearchPredicate` (Notweg: Baumsuche), Fläche über `AXDOMClassList`.
   Fensterliste per `CGWindowListCopyWindowInfo` (keine Freigabe nötig).

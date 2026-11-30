@@ -1,7 +1,8 @@
 """Liest das Terminal, in dem das Pet lebt: Tabs und den sichtbaren Text samt Pixel-Position.
 
-Quellen: Windows Terminal (UI Automation, hier) sowie VS Code/Cursor (vscode.py: Geometrie per UIA,
-Text über die Begleit-Erweiterung). Es gilt das zuletzt aktive Terminal-Fenster.
+Quellen: Windows Terminal (UI Automation, hier), auf dem Mac Terminal.app/iTerm2 (macterm.py,
+Bedienungshilfen) sowie VS Code/Cursor (vscode.py: Geometrie per UIA/AX, Text über die
+Begleit-Erweiterung). Es gilt das zuletzt aktive Terminal-Fenster.
 Läuft in einem eigenen Thread (COM-Apartment) und liefert ~10x pro Sekunde einen Snapshot.
 """
 import logging
@@ -53,7 +54,8 @@ class Snapshot:
     panes: list = field(default_factory=list)
     tabs: list = field(default_factory=list)
     t: float = 0.0
-    host: str = "wt"           # "wt" = Windows Terminal, "vscode" = VS Code/Cursor
+    host: str = "wt"           # "wt" = Terminal-Programm (Windows Terminal; Mac: Terminal.app/iTerm2),
+                               # "vscode" = VS Code/Cursor
     others: list = field(default_factory=list)   # Sessions anderer Terminal-Programme (nur Name/Zustand)
 
     @property
@@ -71,6 +73,7 @@ class TerminalWatcher(QThread):
         self._wt_cache = None
         self.hub = hub             # streams.StreamHub: Text aus VS Code/Cursor
         self.vscode = None
+        self.native = None         # Mac: macterm.MacTerminalReader (Terminal.app/iTerm2)
         self._host = None          # ("wt", None) oder ("vscode", hwnd)
         self._pending = (None, 0.0)
         self._poll_ms = []         # Dauer der letzten Abfragen (für die Debug-Zeile)
@@ -115,10 +118,13 @@ class TerminalWatcher(QThread):
             if self.hub is not None:
                 from .vscode import UIAScanner, VSCodeSource
                 self.vscode = VSCodeSource(UIAScanner(self.uia, U), self.hub)
-        elif self.hub is not None:
-            from .macax import AXScanner
-            from .vscode import VSCodeSource
-            self.vscode = VSCodeSource(AXScanner(), self.hub)
+        else:
+            from .macterm import MacTerminalReader
+            self.native = MacTerminalReader()
+            if self.hub is not None:
+                from .macax import AXScanner
+                from .vscode import VSCodeSource
+                self.vscode = VSCodeSource(AXScanner(), self.hub)
         while not self._stop:
             t0 = time.perf_counter()
             try:
@@ -128,6 +134,8 @@ class TerminalWatcher(QThread):
                 self._cache_hwnd = None
                 if self.vscode is not None:
                     self.vscode.clear()
+                if self.native is not None:
+                    self.native.clear()
                 snap = Snapshot(ok=False, t=time.time())
             self.snapshot.emit(snap)
             dt = time.perf_counter() - t0
@@ -204,9 +212,13 @@ class TerminalWatcher(QThread):
             if now - self._bg_wt[0] > 1.0:
                 tabs = []
                 try:
-                    if wins[0] != self._cache_hwnd or now - self._cache_t > REFIND_EVERY:
-                        self._refind(wins[0], now)
-                    tabs = [Tab(t.name, None, False, "wt") for t in (self._read_tabs() or [])]
+                    if self.native is not None:
+                        found = self.native.tabs(wins[0])
+                    else:
+                        if wins[0] != self._cache_hwnd or now - self._cache_t > REFIND_EVERY:
+                            self._refind(wins[0], now)
+                        found = self._read_tabs() or []
+                    tabs = [Tab(t.name, None, False, "wt") for t in found]
                 except Exception:
                     self._cache_hwnd = None
                 self._bg_wt = (now, tabs)
@@ -214,6 +226,8 @@ class TerminalWatcher(QThread):
         return out
 
     def _poll_wt(self, wins):
+        if self.native is not None:
+            return self.native.poll(wins[0])
         hwnd = wins[0]
         now = time.time()
         if hwnd != self._cache_hwnd or now - self._cache_t > REFIND_EVERY:

@@ -51,6 +51,10 @@ def mac(monkeypatch):
         return (0, v) if v is not None else (ERR, None)
 
     def param(el, attr, pred, _):
+        fn = el.attrs.get("_param", {}).get(attr) if isinstance(el, El) else None
+        if fn is not None:
+            v = fn(pred)
+            return (0, v) if v is not None else (ERR, None)
         if not state.tree.search or attr != "AXUIElementsForSearchPredicate":
             return (-25205, None)                        # nicht unterstützt
         out, stack = [], [el]
@@ -82,13 +86,16 @@ def mac(monkeypatch):
     aps.AXUIElementCreateApplication = lambda pid: state.tree.app
     aps.AXUIElementSetAttributeValue = lambda el, attr, v: 0
     aps.AXValueGetValue = lambda v, kind, _: (True, v)
+    aps.AXValueCreate = lambda kind, v: v
     aps.kAXTrustedCheckOptionPrompt, aps.kAXValueCGPointType, aps.kAXValueCGSizeType = "prompt", 1, 2
+    aps.kAXValueCGRectType, aps.kAXValueCFRangeType = 3, 4
     for name, mod in (("Quartz", quartz), ("AppKit", appkit), ("ApplicationServices", aps)):
         monkeypatch.setitem(sys.modules, name, mod)
-    for m in ("claude_pet.macapi", "claude_pet.macax"):
+    for m in ("claude_pet.macapi", "claude_pet.macax", "claude_pet.macterm"):
         sys.modules.pop(m, None)
     macapi = importlib.import_module("claude_pet.macapi")
     macax = importlib.import_module("claude_pet.macax")
+    macterm = importlib.import_module("claude_pet.macterm")
     state.windows = [
         {"kCGWindowNumber": 9, "kCGWindowOwnerPID": 1, "kCGWindowOwnerName": "Window Server",
          "kCGWindowLayer": 25, "kCGWindowBounds": {"X": 0, "Y": 0, "Width": 1920, "Height": 25}},
@@ -99,8 +106,8 @@ def mac(monkeypatch):
         {"kCGWindowNumber": 99, "kCGWindowOwnerPID": 600, "kCGWindowOwnerName": "Safari", "kCGWindowLayer": 0,
          "kCGWindowBounds": {"X": 1300, "Y": 100, "Width": 600, "Height": 500}},
     ]
-    yield NS(api=macapi, ax=macax, state=state)
-    for m in ("claude_pet.macapi", "claude_pet.macax"):
+    yield NS(api=macapi, ax=macax, term=macterm, state=state)
+    for m in ("claude_pet.macapi", "claude_pet.macax", "claude_pet.macterm"):
         sys.modules.pop(m, None)
 
 
@@ -162,3 +169,127 @@ def test_launch_agent(monkeypatch):
     assert a["ProgramArguments"][-1].endswith("run.pyw")
     path = a["EnvironmentVariables"]["PATH"].split(":")
     assert path[:2] == ["/usr/bin", "/bin"] and "/opt/homebrew/bin" in path    # + übliche claude-Orte
+
+
+# ===================================================================== Terminal.app / iTerm2
+SCROLLBACK = ["Last login: Mon Nov 30 09:12:01", "$ cd projekt", "$ claude"]
+SCREEN = ["╭──────────────────────╮", "│ ✻ Willkommen         │", "╰──────────────────────╯", "",
+          "> Hallo Pet", "", "  ⏺ Antwort vom Modell", ""]
+ORIGIN, CELL = (105.0, 82.0), (7.0, 16.0)
+
+
+def _term_tree(visible=True, bounds=True, tabs=None):
+    """Terminal.app: Fenster → Split-Gruppe → Scrollfläche → Textfeld (ganzer Verlauf, mitscrollend)."""
+    text = "\n".join(SCROLLBACK + SCREEN) + "\n"
+    first = len("\n".join(SCROLLBACK)) + 1                 # Index der ersten sichtbaren Zeile
+
+    def string_for(rng):
+        loc, n = rng
+        return text[loc:loc + n]
+
+    def bounds_for(rng):
+        k = rng[0]
+        row = text.count("\n", first, k)
+        col = k - (text.rfind("\n", 0, k) + 1)
+        return NS(origin=NS(x=ORIGIN[0] + col * CELL[0], y=ORIGIN[1] + row * CELL[1]),
+                  size=NS(width=CELL[0], height=CELL[1]))
+
+    params = {"AXStringForRange": string_for}
+    if bounds:
+        params["AXBoundsForRange"] = bounds_for
+    attrs = {"AXValue": text, "_param": params}
+    if visible:
+        attrs["AXVisibleCharacterRange"] = NS(location=first, length=len(text) - first)
+        attrs["AXNumberOfCharacters"] = len(text)
+    ta = El("AXTextArea", rect=(100, -400, 900, 650), **attrs)
+    scroll = El("AXScrollArea", rect=(100, 78, 900, 650), children=[ta])
+    kids = [El("AXSplitGroup", children=[scroll])]
+    if tabs:
+        kids.insert(0, El("AXTabGroup", children=[
+            El("AXRadioButton", rect=(100 + i * 200, 50, 300 + i * 200, 76), AXTitle=t, AXValue=int(sel))
+            for i, (t, sel) in enumerate(tabs)]))
+    win = El("AXWindow", rect=(100, 50, 900, 650), children=kids, AXMain=True,
+             AXTitle="✳ Aufgabe — claude — 113×35")
+    other = El("AXWindow", rect=(100, 50, 900, 650), AXMain=False, AXTitle="⠋ Anderer Reiter — claude")
+    app = El("AXApplication", AXWindows=[other, win])
+    return NS(app=app, win=win, web=None, screen=scroll, ta=ta, search=False)
+
+
+def _terminal_fenster(mac, **kw):
+    mac.state.tree = _term_tree(**kw)
+    mac.state.windows = [
+        {"kCGWindowNumber": 55, "kCGWindowOwnerPID": 700, "kCGWindowOwnerName": "Terminal", "kCGWindowLayer": 0,
+         "kCGWindowBounds": {"X": 100, "Y": 50, "Width": 800, "Height": 600}, "kCGWindowName": ""},
+        {"kCGWindowNumber": 77, "kCGWindowOwnerPID": 500, "kCGWindowOwnerName": "Code", "kCGWindowLayer": 0,
+         "kCGWindowBounds": {"X": 0, "Y": 0, "Width": 1200, "Height": 800}, "kCGWindowName": ""},
+    ]
+    _fresh(mac)
+
+
+def test_titel_aus_terminal_programmen(mac):
+    ct = mac.term.clean_title
+    assert ct("✳ Aufgabe — claude — 80×24") == "✳ Aufgabe"
+    assert ct("projekt — ⠋ Bauen — claude — 80×24") == "⠋ Bauen"
+    assert ct("1. ✳ Aufgabe (claude)") == "✳ Aufgabe (claude)"
+    assert ct("zsh — 80×24") == "zsh" and ct("") == ""
+
+
+def test_zeilen_umbrechen_und_vermessen(mac):
+    t = mac.term
+    assert t.split_rows("ab\ncdefg\n", cols=3) == [(0, "ab"), (3, "cde"), (6, "fg")]
+    assert t.split_rows("") == [] and t.split_rows("x\r\ny") == [(0, "x"), (3, "y")]
+    # langer Verlauf am Stück: Zeichen 12 liegt nach dem Umbruch bei 10 Spalten in Zeile 1, Spalte 2
+    text = "Kopf\n" + "y" * 25
+    probes = [(0, (50.0, 100.0, 8.0, 18.0)), (5 + 12, (50.0 + 2 * 8, 100.0 + 2 * 18, 8.0, 18.0))]
+    x0, y0, cw, lh, cols = t.geometry(text, probes, (46, 96, 50 + 10 * 8, 400))
+    assert (x0, y0, cw, lh, cols) == (50.0, 100.0, 8.0, 18.0, 10)
+
+
+def test_terminal_app_finden(mac):
+    _terminal_fenster(mac)
+    assert mac.api.find_terminal_windows() == [55]               # VS Code zählt hier nicht
+    assert mac.api.ax_window_for(55) is mac.state.tree.win       # gleich große Reiter-Fenster: das Hauptfenster
+
+
+def test_terminal_app_lesen(mac):
+    _terminal_fenster(mac)
+    snap = mac.term.MacTerminalReader().poll(55)
+    assert snap.ok and snap.host == "wt" and snap.hwnd == 55 and snap.win_rect == (100, 50, 900, 650)
+    (pane,) = snap.panes
+    assert pane.rect == (100, 78, 900, 650)                      # Scrollfläche, nicht das ganze Textfeld
+    assert (pane.cell_w, pane.line_h, pane.x0) == (7.0, 16.0, 105.0)
+    assert pane.lines[0][0] == 82.0 and pane.lines[0][1].startswith("╭───")
+    assert pane.lines[6] == (82.0 + 6 * 16, "  ⏺ Antwort vom Modell".ljust(113))
+    assert not any("Last login" in s for _, s in pane.lines)    # Verlauf oberhalb bleibt draußen
+    (tab,) = snap.tabs                                           # keine Reiterleiste: Titelleiste als Reiter
+    assert tab.name == "✳ Aufgabe" and tab.state == "idle" and tab.selected
+    assert tab.rect[1] >= 50 and tab.rect[3] <= 78
+
+
+def test_terminal_app_reiter(mac):
+    _terminal_fenster(mac, tabs=[("✳ Aufgabe — claude", True), ("⠋ Bauen — claude", False)])
+    snap = mac.term.MacTerminalReader().poll(55)
+    assert [(t.name, t.state, t.selected) for t in snap.tabs] == [
+        ("✳ Aufgabe", "idle", True), ("⠋ Bauen", "working", False)]
+    assert snap.tabs[1].rect == (300, 50, 500, 76)
+
+
+def test_terminal_app_notweg_ohne_lage(mac):
+    """Weder sichtbarer Bereich noch Zeichenlage: Textende unten in die Fläche, Zelle geschätzt."""
+    _terminal_fenster(mac, visible=False, bounds=False)
+    snap = mac.term.MacTerminalReader().poll(55)
+    (pane,) = snap.panes
+    assert snap.ok and pane.line_h > 0 and pane.cell_w > 0
+    texts = [s.strip() for _, s in pane.lines]
+    assert "⏺ Antwort vom Modell" in texts and "> Hallo Pet" in texts
+    assert pane.lines[-1][0] + pane.line_h <= 650                # sitzt unten in der Fläche
+
+
+def test_watcher_wohnt_im_mac_terminal(mac, monkeypatch, qapp):
+    from claude_pet import terminal
+    _terminal_fenster(mac)
+    monkeypatch.setattr(terminal, "osapi", mac.api)
+    w = terminal.TerminalWatcher()
+    w.native = mac.term.MacTerminalReader()
+    snap = w.poll()
+    assert snap.ok and snap.host == "wt" and snap.panes and snap.tabs[0].state == "idle"

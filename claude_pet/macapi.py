@@ -2,7 +2,8 @@
 
 Freigaben: Für Fensterlisten und -positionen braucht macOS keine Freigabe (Fenstertitel anderer
 Programme gibt es ohne „Bildschirmaufnahme“ nicht – dafür nehmen wir Programmname bzw. Bedienungshilfen).
-Für VS Code/Cursor (Terminal-Fläche, Titel) braucht das Pet einmalig „Bedienungshilfen“.
+Für Terminal.app/iTerm2 (Text, macterm.py) und VS Code/Cursor (Terminal-Fläche, Titel) braucht das Pet
+einmalig „Bedienungshilfen“.
 Bildschirmaufnahme wird bewusst NICHT benutzt (macOS fragt dafür monatlich neu nach).
 
 Koordinaten: globale Punkte, Ursprung links oben am Hauptbildschirm – wie Qt auf dem Mac.
@@ -15,8 +16,10 @@ from dataclasses import dataclass
 import Quartz
 from AppKit import NSApplication, NSWorkspace
 from ApplicationServices import (AXIsProcessTrustedWithOptions, AXUIElementCopyAttributeValue,
+                                 AXUIElementCopyParameterizedAttributeValue,
                                  AXUIElementCreateApplication, AXUIElementSetAttributeValue,
-                                 AXValueGetValue, kAXTrustedCheckOptionPrompt, kAXValueCGPointType,
+                                 AXValueCreate, AXValueGetValue, kAXTrustedCheckOptionPrompt,
+                                 kAXValueCFRangeType, kAXValueCGPointType, kAXValueCGRectType,
                                  kAXValueCGSizeType)
 
 from .paths import data_dir
@@ -138,8 +141,13 @@ def window_title(wid):
     return str(ax_get(ax, "AXTitle") or "") if ax is not None else ""
 
 
+TERMINAL_OWNERS = {"Terminal", "iTerm2", "iTerm"}
+
+
 def find_terminal_windows():
-    return []                             # Windows Terminal gibt es auf dem Mac nicht
+    """Sichtbare Fenster von Terminal.app und iTerm2, vorderstes zuerst (Text liest macterm.py)."""
+    return [w.id for w in _windows() if w.owner in TERMINAL_OWNERS
+            and w.rect[2] - w.rect[0] > 200 and w.rect[3] - w.rect[1] > 100]
 
 
 def _usable(w):
@@ -279,16 +287,77 @@ def ax_children(el):
 
 
 def ax_window_for(wid):
-    """Das AX-Fenster zur CGWindowID (gleiche Lage/Größe)."""
+    """Das AX-Fenster zur CGWindowID (gleiche Lage/Größe). Bei Gleichstand – Reiter von Terminal.app
+    sind eigene, gleich große Fenster – gewinnt das Hauptfenster (AXMain)."""
     w = _win(wid)
     if w is None:
         return None
-    best, best_d = None, None
+    best, best_key = None, None
     for ax in ax_get(ax_app(w.pid), "AXWindows") or ():
         r = ax_rect(ax)
         if r is None:
             continue
         d = sum(abs(a - b) for a, b in zip(r, w.rect))
-        if best_d is None or d < best_d:
-            best, best_d = ax, d
-    return best if best_d is not None and best_d < 40 else None
+        key = (d, not bool(ax_get(ax, "AXMain")))
+        if best_key is None or key < best_key:
+            best, best_key = ax, key
+    return best if best_key is not None and best_key[0] < 40 else None
+
+
+def ax_param(el, attr, param):
+    """Parametrisiertes Attribut (AXStringForRange, AXBoundsForRange …) oder None."""
+    try:
+        err, val = AXUIElementCopyParameterizedAttributeValue(el, attr, param, None)
+    except Exception:
+        return None
+    return val if err == 0 else None
+
+
+def _pair(v):
+    try:
+        return int(v.location), int(v.length)
+    except AttributeError:
+        return int(v[0]), int(v[1])
+
+
+def ax_range_value(loc, length):
+    """AXValue für einen Textbereich (CFRange)."""
+    return AXValueCreate(kAXValueCFRangeType, (int(loc), int(length)))
+
+
+def ax_range(el, attr):
+    """Textbereich-Attribut (z. B. AXVisibleCharacterRange) als (Anfang, Länge) oder None."""
+    v = ax_get(el, attr)
+    if v is None:
+        return None
+    try:
+        ok, r = AXValueGetValue(v, kAXValueCFRangeType, None)
+        return _pair(r) if ok else None
+    except Exception:
+        return None
+
+
+def ax_string(el, loc, length):
+    try:
+        v = ax_param(el, "AXStringForRange", ax_range_value(loc, length))
+    except Exception:
+        return None
+    return str(v) if v is not None else None
+
+
+def ax_bounds(el, loc, length=1):
+    """Bildschirm-Rechteck (x, y, w, h) eines Textbereichs oder None."""
+    try:
+        v = ax_param(el, "AXBoundsForRange", ax_range_value(loc, length))
+        if v is None:
+            return None
+        ok, r = AXValueGetValue(v, kAXValueCGRectType, None)
+    except Exception:
+        return None
+    if not ok:
+        return None
+    try:
+        return float(r.origin.x), float(r.origin.y), float(r.size.width), float(r.size.height)
+    except AttributeError:
+        (x, y), (w, h) = r
+        return float(x), float(y), float(w), float(h)

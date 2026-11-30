@@ -7,7 +7,7 @@ Mac Punkte (beides passt zu Qt im jeweiligen Modus).
     cursor_pos() -> (x, y)                 foreground_window() -> id
     enum_windows() -> [id] (oberstes zuerst)
     is_shown(id)  window_rect(id)  window_title(id)  window_pid(id)  class_name(id)
-    find_terminal_windows() -> [id]        (Windows Terminal; Mac: [])
+    find_terminal_windows() -> [id]        (Windows Terminal; Mac: Terminal.app/iTerm2)
     window_rects(term_id) -> [(id, rect, ist_terminal)]   top_window_at(x, y) -> id
     prepare_overlay(win_id, click_through) – Overlay-Fenster: nicht aktivierbar, nicht in Aufnahmen
     idle_seconds()                         hide_dock_icon()
