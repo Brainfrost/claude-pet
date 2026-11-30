@@ -22,6 +22,7 @@ SWITCHES = (("bubbles", "Sprechblasen anzeigen"),
             ("seasons", "Jahreszeiten (Schnee, Laub, Blüten …)"),
             ("quiet_calls", "Ruhemodus bei Calls (Mikrofon aktiv)"),
             ("quiet_fullscreen", "Ruhemodus bei Vollbild/Präsentation"),
+            ("show_in_shares", "Beim Bildschirmteilen sichtbar (Calls)"),
             ("autostart", "Mit Windows starten"))
 
 

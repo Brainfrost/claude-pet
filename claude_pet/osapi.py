@@ -9,7 +9,9 @@ Mac Punkte (beides passt zu Qt im jeweiligen Modus).
     is_shown(id)  window_rect(id)  window_title(id)  window_pid(id)  class_name(id)
     find_terminal_windows() -> [id]        (Windows Terminal; Mac: Terminal.app/iTerm2)
     window_rects(term_id) -> [(id, rect, ist_terminal)]   top_window_at(x, y) -> id
-    prepare_overlay(win_id, click_through) – Overlay-Fenster: nicht aktivierbar, nicht in Aufnahmen
+    prepare_overlay(win_id, click_through, shareable) – Overlay-Fenster: nicht aktivierbar, nicht in
+                                           Aufnahmen (außer shareable)
+    set_shareable(win_id, on)              – nachträglich beim Bildschirmteilen zeigen/verbergen
     idle_seconds()                         hide_dock_icon()
     OWN_PID
 """

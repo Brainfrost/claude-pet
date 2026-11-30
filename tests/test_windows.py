@@ -52,3 +52,29 @@ def test_overlays_render(qapp):
     t = TabFx()
     t.play("puff", 100, 0, None)
     assert not b.grab().isNull() and not t.grab().isNull()
+
+
+def test_beim_bildschirmteilen_sichtbar(qapp, monkeypatch):
+    """Schalter „Beim Bildschirmteilen sichtbar“: neue und schon offene Fenster, Debug-Ansicht nie."""
+    from types import SimpleNamespace
+    from claude_pet import windows
+    calls = []
+    monkeypatch.setattr(windows, "osapi", SimpleNamespace(
+        prepare_overlay=lambda h, click_through=False, shareable=False: calls.append(("neu", shareable)),
+        set_shareable=lambda h, on: calls.append(("um", on))))
+    monkeypatch.setitem(windows.SHARE, "on", False)
+    b, d = Bubble(), DebugOverlay(Ctl())
+    b.show()
+    assert calls == [("neu", False)]                     # Standard: von Aufnahmen ausgeschlossen
+    calls.clear()
+    windows.set_shareable(True, [b, d, None])            # d hat noch kein Fenster: nichts zu tun
+    assert calls == [("um", True)]
+    d.winId()
+    calls.clear()
+    windows.set_shareable(True, [d])
+    assert calls == [("um", False)]                      # Entwickler-Ansicht bleibt verborgen
+    b2 = Bubble()
+    b2.show()
+    assert calls[-1] == ("neu", True)
+    for w in (b, b2, d):
+        w.hide()

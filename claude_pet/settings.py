@@ -21,6 +21,7 @@ DEFAULTS = {
     "autostart": True,
     "quiet_calls": True,         # Ruhemodus, solange ein Programm das Mikrofon benutzt
     "quiet_fullscreen": True,    # Ruhemodus bei Vollbild/Präsentation
+    "show_in_shares": False,     # Pet beim Bildschirmteilen (Calls) für andere sichtbar
     "dnd": False,                # "Bitte nicht stören" (manuell)
     "break_reminder": True,      # Pausen-Erinnerung
     "break_minutes": 120,        # nach so vielen Minuten Arbeit am Stück

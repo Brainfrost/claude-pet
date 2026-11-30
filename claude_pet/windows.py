@@ -20,6 +20,26 @@ _OVERLAY_FLAGS = (Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysO
                   | Qt.WindowType.Tool | Qt.WindowType.WindowTransparentForInput
                   | Qt.WindowType.WindowDoesNotAcceptFocus)
 
+# Beim Bildschirmteilen (Calls) sichtbar? Sonst sind alle Pet-Fenster von Aufnahmen ausgeschlossen.
+# Die Entwickler-Ansicht bleibt immer ausgeschlossen.
+SHARE = {"on": False}
+
+
+def _shareable(w):
+    return SHARE["on"] and not isinstance(w, DebugOverlay)
+
+
+def _prepare(w, click_through=False):
+    osapi.prepare_overlay(int(w.winId()), click_through=click_through, shareable=_shareable(w))
+
+
+def set_shareable(on, widgets):
+    """Pet-Fenster beim Bildschirmteilen zeigen/verbergen – auch die schon geöffneten."""
+    SHARE["on"] = bool(on)
+    for w in widgets:
+        if w is not None and w.testAttribute(Qt.WidgetAttribute.WA_WState_Created):   # sonst: beim Zeigen
+            osapi.set_shareable(int(w.winId()), _shareable(w))
+
 
 class _Overlay(QWidget):
     """Basis für Fenster, durch die Klicks hindurchgehen."""
@@ -32,7 +52,7 @@ class _Overlay(QWidget):
 
     def showEvent(self, e):
         super().showEvent(e)
-        osapi.prepare_overlay(int(self.winId()), click_through=True)
+        _prepare(self, click_through=True)
 
 
 # ===================================================================== Pet
@@ -52,7 +72,7 @@ class PetWindow(QWidget):
 
     def showEvent(self, e):
         super().showEvent(e)
-        osapi.prepare_overlay(int(self.winId()))
+        _prepare(self)
 
     def geometry_for(self, pet):
         """Fenster = Bild der Figur plus ein Streifen unter den Füßen für den Schatten."""
@@ -288,7 +308,7 @@ class BallWindow(QWidget):
 
     def showEvent(self, e):
         super().showEvent(e)
-        osapi.prepare_overlay(int(self.winId()))
+        _prepare(self)
 
     def place(self, ball):
         d = ball.r * 2 + 4
@@ -531,7 +551,7 @@ class HuntOverlay(QWidget):
 
     def showEvent(self, e):
         super().showEvent(e)
-        osapi.prepare_overlay(int(self.winId()))
+        _prepare(self)
 
     def sync(self, rect):
         l, t, r, b = rect

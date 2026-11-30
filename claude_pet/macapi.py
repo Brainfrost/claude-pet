@@ -176,19 +176,33 @@ def top_window_at(x, y):
     return None
 
 
-_NS_SHARING_NONE = 0
+_NS_SHARING_NONE, _NS_SHARING_READONLY = 0, 1
 _BEHAVIOR = (1 << 0) | (1 << 4) | (1 << 6) | (1 << 8)   # alle Spaces, fest, nicht im Cmd-`, über Vollbild
 
 
-def prepare_overlay(win_id, click_through=False):
-    """Fenster des Pets auf allen Spaces und über Vollbild-Apps, nicht in Aufnahmen, ggf. klick-durchlässig."""
+def _ns_window(win_id):
+    import objc
+    return objc.objc_object(c_void_p=int(win_id)).window()
+
+
+def set_shareable(win_id, on):
+    """Fenster beim Bildschirmteilen zeigen (on) oder verbergen."""
     try:
-        import objc
-        view = objc.objc_object(c_void_p=int(win_id))
-        win = view.window()
+        win = _ns_window(win_id)
+        if win is not None:
+            win.setSharingType_(_NS_SHARING_READONLY if on else _NS_SHARING_NONE)
+    except Exception:
+        log.debug("Sichtbarkeit in Aufnahmen nicht geändert", exc_info=True)
+
+
+def prepare_overlay(win_id, click_through=False, shareable=False):
+    """Fenster des Pets auf allen Spaces und über Vollbild-Apps, nicht in Aufnahmen (außer shareable),
+    ggf. klick-durchlässig."""
+    try:
+        win = _ns_window(win_id)
         if win is None:
             return
-        win.setSharingType_(_NS_SHARING_NONE)
+        win.setSharingType_(_NS_SHARING_READONLY if shareable else _NS_SHARING_NONE)
         win.setCollectionBehavior_(_BEHAVIOR)
         win.setHidesOnDeactivate_(False)
         if click_through:

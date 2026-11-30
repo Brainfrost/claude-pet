@@ -29,7 +29,7 @@ from .dreams import LABEL as DREAM_LABEL, Dreamer
 from .mind import Mind
 from .seasons import Weather
 from .windows import (BallWindow, BiteFx, Bubble, DebugOverlay, DreamCloud, HuntOverlay, PetWindow,
-                      SeasonOverlay, TabFx, ThoughtBubble)
+                      SeasonOverlay, TabFx, ThoughtBubble, set_shareable)
 from .world import World
 
 SEASON_OVERLAY = sys.platform != "darwin"     # Jahreszeiten-Fenster über dem Terminal (siehe _tick_weather)
@@ -100,6 +100,7 @@ class Controller:
         if not self.prof.get("persona"):
             self.speech.generate_persona(self.prof)
         self.reactions = Reactions(self)
+        self._shared = False            # Pet-Fenster beim Bildschirmteilen sichtbar (Einstellung show_in_shares)
         self._apply_settings()
         self._ensure_autostart()
 
@@ -680,6 +681,14 @@ class Controller:
             self.pet.set_scale(self.pet.line_h)
         self.speech.factor = settings.TALK_FACTOR.get(self.settings.get("talk"), 1.0)
         self.mind.set_level(self.settings.get("brain", "normal"))
+        share = bool(self.settings.get("show_in_shares"))
+        if share != self._shared:
+            self._shared = share
+            set_shareable(share, self._pet_windows())
+
+    def _pet_windows(self):
+        return (self.win, self.bubble, self.thought, self.tabfx, self.bitefx, self.ball_win, self.hunt_win,
+                self.dream_win, self.season_win, self.debug)
 
     def _ensure_autostart(self):
         try:
@@ -992,11 +1001,14 @@ class Controller:
             self.timer.setInterval(iv)
 
     def _exclusions(self):
+        """Eigene Fenster, die die Bildanalyse ignoriert. Sind sie beim Bildschirmteilen sichtbar, landen
+        sie auch in unserer Aufnahme – dann großzügiger, weil sich das Pet bis zur Aufnahme noch bewegt."""
         out = []
-        for w in (self.win, self.bubble, self.thought, self.debug):
-            if w.isVisible() and w is not self.debug:
+        pad = 24 if self._shared else 0
+        for w in (self.win, self.bubble, self.thought, self.ball_win, self.dream_win):
+            if w.isVisible():
                 g = w.geometry()
-                out.append((g.x(), g.y(), g.x() + g.width(), g.y() + g.height()))
+                out.append((g.x() - pad, g.y() - pad, g.x() + g.width() + pad, g.y() + g.height() + pad))
         return out
 
     def _adventure(self):

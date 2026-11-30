@@ -98,7 +98,7 @@ Terminal genauso.
 - **Tagebuch …**: Jeden Abend schreibt es einen Eintrag über euren Tag, freitags einen Wochenrückblick.
 - **Schatzkiste …**: Jedes gefressene Wort wird gesammelt. Manche sind selten, manche legendär.
 - **Bitte nicht stören**: Es versteckt sich und schweigt.
-- **Einstellungen**: Größe, Redefreude, Hirn, Pausen-Erinnerung, Bote, Jahreszeiten, Ruhemodus, Autostart.
+- **Einstellungen**: Größe, Redefreude, Hirn, Pausen-Erinnerung, Bote, Jahreszeiten, Ruhemodus, beim Bildschirmteilen sichtbar, Autostart.
 - **Entwicklung / Accessoires**: Stufe, Bindung, Energie, Statistik.
 
 ## Was es so macht
@@ -145,8 +145,11 @@ Terminal genauso.
 - Ausflüge auf andere Fenster nutzen eine Bildanalyse rund um das Pet. Die Bilder bleiben im
   Arbeitsspeicher und werden nie gespeichert oder verschickt.
 - **Ruhemodus:** Solange das Mikrofon benutzt wird (Teams/Zoom/Meet) oder eine Vollbild-App bzw.
-  Präsentation läuft, ist das Pet unsichtbar und still. Auf Bildschirmfreigaben und Screenshots
-  erscheint es nicht.
+  Präsentation läuft, ist das Pet unsichtbar und still.
+- **Bildschirmteilen:** Normalerweise erscheint das Pet nicht auf Bildschirmfreigaben und Screenshots.
+  Mit Tray → Einstellungen → **„Beim Bildschirmteilen sichtbar (Calls)“** sehen es die anderen im Call,
+  wenn du den ganzen Bildschirm teilst (beim Teilen nur eines Fensters nicht – das Pet ist ein eigenes
+  Fenster). Dazu den „Ruhemodus bei Calls“ ausschalten, sonst versteckt es sich, sobald das Mikrofon an ist.
 
 ## Update und Deinstallation
 

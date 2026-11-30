@@ -57,15 +57,22 @@ def single_instance(name="Local\\claude-pet-single-instance"):
     return ctypes.get_last_error() != 183  # ERROR_ALREADY_EXISTS
 
 
+WDA_NONE = 0
 WDA_EXCLUDEFROMCAPTURE = 0x11
 
 
-def exclude_from_capture(hwnd):
-    """Fenster erscheint nicht in Bildschirmaufnahmen (auch nicht in unserer Bildanalyse)."""
+def exclude_from_capture(hwnd, exclude=True):
+    """Fenster erscheint nicht in Bildschirmaufnahmen (auch nicht in unserer Bildanalyse) –
+    exclude=False macht es wieder sichtbar (Bildschirmteilen in Calls)."""
     try:
-        user32.SetWindowDisplayAffinity(wt.HWND(hwnd), WDA_EXCLUDEFROMCAPTURE)
+        user32.SetWindowDisplayAffinity(wt.HWND(hwnd), WDA_EXCLUDEFROMCAPTURE if exclude else WDA_NONE)
     except (AttributeError, OSError):
         pass
+
+
+def set_shareable(hwnd, on):
+    """Fenster beim Bildschirmteilen zeigen (on) oder verbergen."""
+    exclude_from_capture(hwnd, not on)
 
 
 def add_exstyle(hwnd, flags):
@@ -180,14 +187,14 @@ def foreground_window():
     return user32.GetForegroundWindow() or 0
 
 
-def prepare_overlay(hwnd, click_through=False):
-    """Fenster des Pets: nicht aktivierbar, kein Taskleisten-Eintrag, nicht in Bildschirmaufnahmen;
-    mit click_through gehen Klicks hindurch."""
+def prepare_overlay(hwnd, click_through=False, shareable=False):
+    """Fenster des Pets: nicht aktivierbar, kein Taskleisten-Eintrag, nicht in Bildschirmaufnahmen
+    (außer shareable); mit click_through gehen Klicks hindurch."""
     flags = WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW
     if click_through:
         flags |= WS_EX_TRANSPARENT | WS_EX_LAYERED
     add_exstyle(hwnd, flags)
-    exclude_from_capture(hwnd)
+    exclude_from_capture(hwnd, not shareable)
 
 
 class _LASTINPUTINFO(ctypes.Structure):
