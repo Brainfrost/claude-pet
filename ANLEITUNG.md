@@ -56,7 +56,8 @@ Python von macOS ist zu alt); Claude Code wie oben. VS Code/Cursor nur, wenn du 
 4. Adoptieren wie oben. Das Pet sitzt dann **oben in der Menüleiste** (deine Figur), nicht im Dock.
 
 Auf dem Mac gibt es **noch nicht**: Ruhemodus bei Calls (Vollbild geht), Ausflüge per Bildanalyse
-(Fensterkanten gehen). `update.command`, `uninstall.command` und `start.command` funktionieren wie unter Windows.
+(Fensterkanten gehen), Laub/Schnee/Blüten über dem Terminal (das unsichtbare Fenster dafür störte
+Screenshots vom Terminal-Fenster; die Wintermütze gibt es trotzdem). `update.command`, `uninstall.command` und `start.command` funktionieren wie unter Windows.
 
 **Klappt etwas nicht?** `diagnose.command` doppelklicken. Es zeigt, ob die Freigabe da ist, ob das Pet
 läuft, was es in Terminal.app/iTerm2 lesen kann, ob die Erweiterung installiert ist und welche Terminals

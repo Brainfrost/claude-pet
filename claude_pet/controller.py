@@ -1,6 +1,7 @@
 """Steuerung: verbindet Terminal, Welt, Pet, Gehirn, Sprache und Fenster und treibt die Spielschleife."""
 import logging
 import random
+import sys
 import time
 
 from PyQt6.QtCore import QPoint, QRect, Qt, QTimer
@@ -30,6 +31,8 @@ from .seasons import Weather
 from .windows import (BallWindow, BiteFx, Bubble, DebugOverlay, DreamCloud, HuntOverlay, PetWindow,
                       SeasonOverlay, TabFx, ThoughtBubble)
 from .world import World
+
+SEASON_OVERLAY = sys.platform != "darwin"     # Jahreszeiten-Fenster über dem Terminal (siehe _tick_weather)
 
 log = logging.getLogger(__name__)
 
@@ -327,7 +330,9 @@ class Controller:
         return acc
 
     def _tick_weather(self, dt):
-        on = (self.settings.get("seasons", True) and self.world.ok and not self.quiet_reason
+        # Mac: kein Laub/Schnee. Das Overlay läge als unsichtbares Fenster über dem ganzen Terminal –
+        # beim Screenshot „Fenster wählen“ (⌘⇧4 + Leertaste) trifft macOS dann dieses statt das Terminal.
+        on = (SEASON_OVERLAY and self.settings.get("seasons", True) and self.world.ok and not self.quiet_reason
               and self.world.snap.panes and not self._terminal_hidden())
         if not on:
             if self.season_win.isVisible():
