@@ -2,8 +2,10 @@
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QTextBrowser, QVBoxLayout, QWidget
 
+from . import fonts
+
 STYLE = """
-    QWidget { background: #14121f; color: #ece9f7; font-family: 'Segoe UI'; font-size: 14px; }
+    QWidget { background: #14121f; color: #ece9f7; font-family: '""" + fonts.UI + """'; font-size: 14px; }
     QLabel#title { font-size: 20px; font-weight: 600; }
     QLabel#sub { color: #8f86c9; font-size: 12px; }
     QTextBrowser { background: #1b1830; border: 1px solid #2e2a4a; border-radius: 10px; padding: 10px; }

@@ -121,6 +121,11 @@ Beim ersten Start öffnet sich das **Adoptionsfenster** (`claude_pet/adoption.py
 `design/pet-data.json` zur freien Auswahl. Jede bekommt beim Öffnen einen zufälligen Charakter und beim
 Anschauen eine von Haiku erfundene Persönlichkeit – einfache Auswahl, trotzdem nie ganz gleiche Pets.
 Namen vergeben, adoptieren. **Figur, Charakter, Persönlichkeit und Name bleiben danach für immer.** Jede Figur hat einen Lieblingscharakter (50 %), sonst einer der anderen.
+
+**Mehrere Pets:** Tray → „Pet wechseln“ listet die wartenden Pets und „Neues Pet adoptieren …“. Aktiv ist
+immer genau eines (`profile.json` + `tagebuch.json`); die anderen warten mit ihren Dateien in `pets/<id>/`
+(`profile.park`/`unpark`). Getauscht wird nach dem Beenden, danach startet das Pet neu (Mac: `exec`, die
+Freigabe bleibt gültig). Adoption abgebrochen → das zuletzt aktive Pet kommt zurück. XP bekommt nur das aktive Pet.
 Steckbrief: `%LOCALAPPDATA%\claude-pet\profile.json`; frühere Pets liegen in `…\claude-pet\archiv\`.
 Fürs Entwickeln: mit `set CLAUDE_PET_DEV=1` gibt es im Tray „Pet archivieren und neu adoptieren“.
 
