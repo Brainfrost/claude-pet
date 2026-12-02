@@ -751,6 +751,9 @@ class Controller:
             self.vision.request("scan", [(g.x(), g.y(), g.width(), g.height())], info=i)
 
     def quit(self):
+        if getattr(self, "_quitting", False):
+            return                      # z.B. Beenden-Signal während des Pet-Wechsels: nicht nochmal speichern
+        self._quitting = True
         log.info("Pet wird beendet")
         self.prof["last_seen"] = time.time()
         self.prof["energy"] = round(self.pet.energy, 1)
@@ -1111,6 +1114,7 @@ def run():
     dlg.show()
     app._dlg = dlg
     rc = app.exec()
+    signal.signal(signal.SIGTERM, signal.SIG_DFL)
     if getattr(app, "_ctl", None) is None and getattr(app, "_next_pet", None) is None:
         waiting = profile.parked()
         if waiting and profile.unpark(waiting[0][0]):
@@ -1121,6 +1125,9 @@ def run():
 
 def _after_exit(app, rc):
     """Nach dem Beenden: ggf. Pet wechseln (Dateien tauschen) und neu starten."""
+    # Ab hier läuft kein Pet mehr: ein Beenden-Signal (launchctl kickstart -k beim Neustart) darf nichts
+    # mehr speichern – sonst landet das beiseitegelegte Pet wieder als aktives in profile.json.
+    signal.signal(signal.SIGTERM, signal.SIG_DFL)
     nxt = getattr(app, "_next_pet", None)
     if nxt is None:
         return rc
@@ -1132,15 +1139,24 @@ def _after_exit(app, rc):
     return rc
 
 
+def _restart_cmd():
+    """Wie neu starten: (Befehl, Umgebung). Immer ein frischer Prozess – nach exec im selben Prozess
+    zeigt macOS das Menüleisten-Symbol nicht mehr an. Läuft das Pet als LaunchAgent, startet launchd es
+    neu (wartet, bis dieser Prozess weg ist), sonst startet es sich selbst und der neue wartet auf die Sperre."""
+    if sys.platform == "darwin" and os.environ.get("XPC_SERVICE_NAME") == settings.AGENT_LABEL:
+        return ["launchctl", "kickstart", "-k", f"gui/{os.getuid()}/{settings.AGENT_LABEL}"], None
+    return ([sys.executable, os.path.join(settings.PROJECT, "run.pyw")],
+            dict(os.environ, CLAUDE_PET_RESTART="1"))
+
+
 def _restart():
-    """Neu starten mit demselben Python (Mac: gleicher Prozess per exec, die Freigabe bleibt gültig)."""
-    args = [sys.executable, os.path.join(settings.PROJECT, "run.pyw")]
-    log.info("Neustart")
+    import subprocess
+    args, env = _restart_cmd()
+    log.info("Neustart: %s", " ".join(args))
     logging.shutdown()
-    env = dict(os.environ, CLAUDE_PET_RESTART="1")
     if sys.platform == "win32":
-        import subprocess
         subprocess.Popen(args, env=env, close_fds=True)
-        return
-    os.execve(sys.executable, args, env)
+    else:                               # eigene Sitzung: überlebt das Ende dieses Prozesses (auch unter launchd)
+        subprocess.Popen(args, env=env, close_fds=True, start_new_session=True,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 

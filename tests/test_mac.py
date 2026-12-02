@@ -308,3 +308,15 @@ def test_watcher_wohnt_im_mac_terminal(mac, monkeypatch, qapp):
     w.native = mac.term.MacTerminalReader()
     snap = w.poll()
     assert snap.ok and snap.host == "wt" and snap.panes and snap.tabs[0].state == "idle"
+
+
+def test_neustart_frischer_prozess(monkeypatch):
+    """Pet-Wechsel startet einen neuen Prozess (kein exec: danach fehlte das Menüleisten-Symbol)."""
+    from claude_pet import controller, settings
+    monkeypatch.setattr(sys, "platform", "darwin")
+    monkeypatch.setenv("XPC_SERVICE_NAME", settings.AGENT_LABEL)
+    args, env = controller._restart_cmd()
+    assert args[:3] == ["launchctl", "kickstart", "-k"] and args[3].endswith("/com.claude-pet")
+    monkeypatch.setenv("XPC_SERVICE_NAME", "0")              # von Hand gestartet
+    args, env = controller._restart_cmd()
+    assert args[-1].endswith("run.pyw") and env["CLAUDE_PET_RESTART"] == "1"
