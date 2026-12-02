@@ -1,5 +1,6 @@
 """Steuerung: verbindet Terminal, Welt, Pet, Gehirn, Sprache und Fenster und treibt die Spielschleife."""
 import logging
+import os
 import random
 import signal
 import sys
@@ -173,6 +174,13 @@ class Controller:
             else:
                 pet.stage = pr["stage"]
                 pet.set_scale(pet.line_h)
+
+    def switch_pet(self, pid):
+        """Zu einem wartenden Pet wechseln (pid) oder ein neues adoptieren (None). Das aktuelle wartet
+        danach mit seinem Fortschritt; getauscht wird nach dem Beenden, dann startet das Pet neu."""
+        log.info("Pet-Wechsel: %s -> %s", self.prof.get("name"), pid or "neue Adoption")
+        self.app._next_pet = pid or ""
+        self.quit()
 
     def dev_reset(self):
         """Nur für die Entwicklung (CLAUDE_PET_DEV=1): Pet archivieren und neu adoptieren."""
@@ -1089,8 +1097,8 @@ def run():
     if prof is not None:
         app.setQuitOnLastWindowClosed(False)
         app._ctl = Controller(app, prof)
-        return app.exec()
-    # noch kein Pet: erst adoptieren (Fenster zu ohne Adoption -> beenden)
+        return _after_exit(app, app.exec())
+    # noch kein Pet: erst adoptieren (Fenster zu ohne Adoption -> zurück zum letzten Pet bzw. beenden)
     dlg = AdoptionDialog()
 
     def adopted(cid, pers, name, persona):
@@ -1102,5 +1110,37 @@ def run():
     dlg.adopted.connect(adopted)
     dlg.show()
     app._dlg = dlg
-    return app.exec()
+    rc = app.exec()
+    if getattr(app, "_ctl", None) is None and getattr(app, "_next_pet", None) is None:
+        waiting = profile.parked()
+        if waiting and profile.unpark(waiting[0][0]):
+            log.info("Adoption abgebrochen – zurück zu %s", waiting[0][1].get("name"))
+            _restart()
+    return _after_exit(app, rc)
+
+
+def _after_exit(app, rc):
+    """Nach dem Beenden: ggf. Pet wechseln (Dateien tauschen) und neu starten."""
+    nxt = getattr(app, "_next_pet", None)
+    if nxt is None:
+        return rc
+    old = profile.park()
+    if nxt and not profile.unpark(nxt):
+        log.error("Pet %s nicht gefunden – bleibe bei %s", nxt, old)
+        profile.unpark(old)
+    _restart()
+    return rc
+
+
+def _restart():
+    """Neu starten mit demselben Python (Mac: gleicher Prozess per exec, die Freigabe bleibt gültig)."""
+    args = [sys.executable, os.path.join(settings.PROJECT, "run.pyw")]
+    log.info("Neustart")
+    logging.shutdown()
+    env = dict(os.environ, CLAUDE_PET_RESTART="1")
+    if sys.platform == "win32":
+        import subprocess
+        subprocess.Popen(args, env=env, close_fds=True)
+        return
+    os.execve(sys.executable, args, env)
 

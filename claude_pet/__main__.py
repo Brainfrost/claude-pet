@@ -30,7 +30,15 @@ def setup_logging():
 
 def main():
     setup_logging()
-    if not osapi.single_instance():
+    ok = osapi.single_instance()
+    if not ok and os.environ.pop("CLAUDE_PET_RESTART", None):
+        import time                     # Neustart (Pet-Wechsel): die alte Instanz beendet sich gerade
+        for _ in range(50):
+            time.sleep(0.1)
+            if osapi.single_instance():
+                ok = True
+                break
+    if not ok:
         logging.info("läuft schon – beende")
         return 0
     from .controller import run
