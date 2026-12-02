@@ -52,9 +52,15 @@ def set_dpi_awareness():
 
 
 def single_instance(name="Local\\claude-pet-single-instance"):
-    """True, wenn wir die einzige laufende Instanz sind. Handle bleibt bis Prozessende offen."""
-    kernel32.CreateMutexW(None, False, name)
-    return ctypes.get_last_error() != 183  # ERROR_ALREADY_EXISTS
+    """True, wenn wir die einzige laufende Instanz sind. Handle bleibt bis Prozessende offen.
+    Schlägt es fehl, wird der Handle sofort geschlossen – sonst hält er den Mutex der alten Instanz
+    am Leben und ein Neustart (Pet-Wechsel) wartet vergeblich, bis sie weg ist."""
+    h = kernel32.CreateMutexW(None, False, name)
+    if ctypes.get_last_error() == 183:  # ERROR_ALREADY_EXISTS
+        if h:
+            kernel32.CloseHandle(h)
+        return False
+    return True
 
 
 WDA_NONE = 0
