@@ -118,7 +118,10 @@ class AXScanner(Scanner):
     def _refind_elements(self, hwnd):
         win = M.ax_window_for(hwnd)
         if win is None:
-            self._report(hwnd, "kein AX-Fenster (Freigabe „Bedienungshilfen“ fehlt?)")
+            if not M.accessibility_trusted():
+                self._report(hwnd, "kein AX-Fenster: Freigabe „Bedienungshilfen“ fehlt")
+            else:
+                self._report(hwnd, "kein passendes AX-Fenster (gerade im Wechsel, anderer Schreibtisch?)")
             return [], [], None
         web = self._web_area(hwnd, win)
         if web is None:

@@ -181,6 +181,9 @@ _BEHAVIOR = (1 << 0) | (1 << 4) | (1 << 6) | (1 << 8)   # alle Spaces, fest, nic
 
 
 def _ns_window(win_id):
+    from PyQt6.QtGui import QGuiApplication
+    if QGuiApplication.platformName() != "cocoa":
+        return None                     # z.B. Tests (offscreen): winId ist dann keine NSView – Absturz
     import objc
     return objc.objc_object(c_void_p=int(win_id)).window()
 
@@ -300,14 +303,56 @@ def ax_children(el):
     return list(v) if v is not None else []
 
 
+_get_window = None
+
+
+def ax_window_id(el):
+    """CGWindowID eines AX-Fensters (_AXUIElementGetWindow, von macOS nicht dokumentiert, aber seit
+    Jahren stabil und von Fenstermanagern genutzt), oder None."""
+    global _get_window
+    if _get_window is None:
+        try:
+            import ctypes
+            lib = ctypes.cdll.LoadLibrary(
+                "/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices")
+            fn = lib._AXUIElementGetWindow
+            fn.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint32)]
+            fn.restype = ctypes.c_int32
+            _get_window = (fn, ctypes)
+        except Exception:
+            _get_window = False
+    if not _get_window:
+        return None
+    fn, ctypes = _get_window
+    ptr = getattr(el, "__c_void_p__", None)
+    if ptr is None:
+        return None
+    out = ctypes.c_uint32(0)
+    try:
+        if fn(ptr(), ctypes.byref(out)) != 0:
+            return None
+    except Exception:
+        return None
+    return int(out.value) or None
+
+
 def ax_window_for(wid):
-    """Das AX-Fenster zur CGWindowID (gleiche Lage/Größe). Bei Gleichstand – Reiter von Terminal.app
-    sind eigene, gleich große Fenster – gewinnt das Hauptfenster (AXMain)."""
+    """Das AX-Fenster zur CGWindowID: per Fenster-ID, sonst über gleiche Lage/Größe. Bei mehreren
+    Fenstern mit gleicher Lage (z.B. zwei maximierte VS-Code-Fenster) entscheidet die ID; ohne
+    lesbare IDs gewinnt bei Gleichstand – Reiter von Terminal.app sind eigene, gleich große
+    Fenster – das Hauptfenster (AXMain)."""
     w = _win(wid)
     if w is None:
         return None
+    windows = ax_get(ax_app(w.pid), "AXWindows") or ()
+    ids = [ax_window_id(ax) for ax in windows]
+    for ax, i in zip(windows, ids):
+        if i == wid:
+            return ax
+    if any(i is not None for i in ids):
+        return None                     # IDs lesbar, aber keine passt: nicht raten
     best, best_key = None, None
-    for ax in ax_get(ax_app(w.pid), "AXWindows") or ():
+    for ax in windows:
         r = ax_rect(ax)
         if r is None:
             continue

@@ -1,6 +1,7 @@
 """Steuerung: verbindet Terminal, Welt, Pet, Gehirn, Sprache und Fenster und treibt die Spielschleife."""
 import logging
 import random
+import signal
 import sys
 import time
 
@@ -742,6 +743,7 @@ class Controller:
             self.vision.request("scan", [(g.x(), g.y(), g.width(), g.height())], info=i)
 
     def quit(self):
+        log.info("Pet wird beendet")
         self.prof["last_seen"] = time.time()
         self.prof["energy"] = round(self.pet.energy, 1)
         profile.save(self.prof)
@@ -1072,6 +1074,12 @@ class Controller:
 
 def run():
     app = QApplication([])
+
+    def _term(*_):
+        log.info("Beenden-Signal vom System erhalten (Abmelden, launchctl, kill)")
+        ctl = getattr(app, "_ctl", None)
+        ctl.quit() if ctl is not None else app.quit()
+    signal.signal(signal.SIGTERM, _term)
     osapi.hide_dock_icon()                       # Mac: kein Dock-Symbol, das Pet lebt in der Menüleiste
     if not osapi.accessibility_trusted():
         # Mac: ohne „Bedienungshilfen“ findet das Pet das Terminal in VS Code/Cursor nicht

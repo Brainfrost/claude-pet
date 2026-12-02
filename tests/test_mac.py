@@ -128,6 +128,20 @@ def test_fensterliste(mac):
     assert api.cursor_pos() == (5, 6) and api.idle_seconds() == 12.5
 
 
+def test_gleich_grosse_fenster(mac, monkeypatch):
+    """Zwei maximierte VS-Code-Fenster mit gleicher Lage: die Fenster-ID entscheidet, nicht die Lage."""
+    vorne = El("AXWindow", rect=(0, 0, 1200, 800), AXTitle="vorne")
+    hinten = El("AXWindow", rect=(0, 0, 1200, 800), AXTitle="hinten")
+    mac.state.tree.app.attrs["AXWindows"] = [vorne, hinten]
+    _fresh(mac)
+    assert mac.api.ax_window_for(77) is vorne                 # ohne lesbare IDs: Lage (erstes passendes)
+    ids = {id(vorne): 76, id(hinten): 77}
+    monkeypatch.setattr(mac.api, "ax_window_id", lambda el: ids.get(id(el)))
+    assert mac.api.ax_window_for(77) is hinten
+    ids[id(hinten)] = 75                                      # IDs lesbar, keine passt: nicht raten
+    assert mac.api.ax_window_for(77) is None
+
+
 @pytest.mark.parametrize("search", [True, False])
 def test_terminal_finden(mac, search):
     """Mit Chromium-Suche und – falls die fehlt – per Baumsuche."""
@@ -169,6 +183,7 @@ def test_launch_agent(monkeypatch):
     assert a["ProgramArguments"][-1].endswith("run.pyw")
     path = a["EnvironmentVariables"]["PATH"].split(":")
     assert path[:2] == ["/usr/bin", "/bin"] and "/opt/homebrew/bin" in path    # + übliche claude-Orte
+    assert a["KeepAlive"] == {"Crashed": True}               # nur nach Absturz, nicht beim Anmelden
 
 
 # ===================================================================== Terminal.app / iTerm2
