@@ -12,7 +12,7 @@ from PyQt6.QtGui import QColor, QPainter
 from PyQt6.QtWidgets import (QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton,
                              QVBoxLayout, QWidget)
 
-from . import creatures, personas, profile
+from . import creatures, fonts, personas, profile
 from .speech import Speech
 
 GRID_COLS = 7
@@ -94,7 +94,7 @@ class AdoptionDialog(QWidget):
         super().__init__(None, Qt.WindowType.Window)
         self.setWindowTitle("Adoption – claude-pet")
         self.setStyleSheet("""
-            QWidget { background: #14121f; color: #ece9f7; font-family: 'Segoe UI'; font-size: 14px; }
+            QWidget { background: #14121f; color: #ece9f7; font-family: '""" + fonts.UI + """'; font-size: 14px; }
             QLabel#title { font-size: 22px; font-weight: 600; }
             QLabel#sub { color: #a9a3c9; }
             QLabel#char { color: #d8d2f5; }

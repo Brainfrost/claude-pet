@@ -76,6 +76,8 @@ def launch_agent(run_at_load=True):
         "ProgramArguments": [sys.executable, os.path.join(PROJECT, "run.pyw")],
         "WorkingDirectory": PROJECT,
         "RunAtLoad": bool(run_at_load),
+        # nach einem Absturz neu starten; startet NICHT beim Anmelden (das macht nur RunAtLoad)
+        "KeepAlive": {"Crashed": True},
         "ProcessType": "Interactive",
         "EnvironmentVariables": {"PATH": ":".join(path)},
         "StandardErrorPath": data_dir("launchd.log"),

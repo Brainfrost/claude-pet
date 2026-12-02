@@ -10,7 +10,7 @@ from PyQt6.QtGui import (QColor, QFont, QFontMetrics, QGuiApplication, QPainter,
                          QTransform)
 from PyQt6.QtWidgets import QWidget
 
-from . import creatures, effects, osapi
+from . import creatures, effects, fonts, osapi
 from .pet import GROUND, NO_BODY
 from .world import OUTSIDE_ROWS, ROW_FLOOR, ROW_VISION, ROW_WINDOW
 
@@ -438,7 +438,7 @@ class Bubble(_Overlay):
 
     def __init__(self):
         super().__init__()
-        self.font_ = QFont("Segoe UI")
+        self.font_ = QFont(fonts.UI)
         self.font_.setPixelSize(14)
         self.text = ""
         self.until = 0.0
@@ -599,7 +599,7 @@ class HuntOverlay(QWidget):
         # Anzeige oben rechts: Zeit und Punkte
         name = self.ctl.prof["name"]
         text = f"🐞 {int(hunt.left + 0.99)} s   Du {hunt.score['du']} : {hunt.score['pet']} {name}"
-        f = QFont("Segoe UI")
+        f = QFont(fonts.UI)
         f.setPixelSize(max(14, 5 * s))
         f.setBold(True)
         fm = QFontMetrics(f)

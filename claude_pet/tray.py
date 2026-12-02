@@ -3,6 +3,7 @@ from PyQt6.QtGui import QAction, QIcon, QPixmap
 from PyQt6.QtWidgets import QMenu, QSystemTrayIcon
 
 import os
+import sys
 from datetime import date
 
 from . import creatures, growth
@@ -23,7 +24,7 @@ SWITCHES = (("bubbles", "Sprechblasen anzeigen"),
             ("quiet_calls", "Ruhemodus bei Calls (Mikrofon aktiv)"),
             ("quiet_fullscreen", "Ruhemodus bei Vollbild/Präsentation"),
             ("show_in_shares", "Beim Bildschirmteilen sichtbar (Calls)"),
-            ("autostart", "Mit Windows starten"))
+            ("autostart", "Beim Anmelden starten" if sys.platform == "darwin" else "Mit Windows starten"))
 
 
 class Tray:
