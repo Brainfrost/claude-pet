@@ -6,7 +6,7 @@ import os
 import sys
 from datetime import date
 
-from . import creatures, growth
+from . import creatures, growth, profile
 
 
 def _today():
@@ -54,6 +54,7 @@ class Tray:
         self.m_set = m.addMenu("Einstellungen")
         self.m_dev = m.addMenu("Entwicklung")
         self.m_acc = m.addMenu("Accessoires")
+        self.m_pets = m.addMenu("Pet wechseln")
         m.aboutToShow.connect(self._refresh)
         m.addSeparator()
         if os.environ.get("CLAUDE_PET_DEV") == "1":
@@ -93,6 +94,19 @@ class Tray:
         self.a_noball.setEnabled(self.ctl.ball is not None)
         self._fill_settings()
         self._fill_development()
+        self._fill_pets()
+
+    def _fill_pets(self):
+        m = self.m_pets
+        m.clear()
+        cur = m.addAction(profile.label(self.ctl.prof))
+        cur.setCheckable(True)
+        cur.setChecked(True)
+        cur.setEnabled(False)
+        for pid, prof in profile.parked():
+            self._action(m, profile.label(prof), lambda _=False, pid=pid: self.ctl.switch_pet(pid))
+        m.addSeparator()
+        self._action(m, "Neues Pet adoptieren …", lambda: self.ctl.switch_pet(None))
 
     def _fill_settings(self):
         s, ctl = self.ctl.settings, self.ctl

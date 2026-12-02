@@ -27,6 +27,8 @@ was Claude gerade macht, und holt dich, wenn eine Session fertig ist.
 3. Das **Adoptionsfenster** geht auf: Figur aussuchen, Persönlichkeit lesen, Namen geben, adoptieren.
    Jede Figur bekommt einen zufälligen Charakter (faul, neugierig, verspielt, ängstlich) und eine
    eigene Persönlichkeit. **Figur, Charakter und Name bleiben für immer.** Also gut aussuchen 🙂
+   Du kannst aber weitere Pets adoptieren und zwischen ihnen wechseln (Tray → **Pet wechseln**) –
+   jedes behält seinen eigenen Fortschritt.
 
 Nutzt du **VS Code oder Cursor**, installiert der Installer dort zusätzlich eine kleine Erweiterung
 („claude-pet: Terminal“, siehe unten). Läuft `claude` dort gerade, einmal neu starten (`/exit`, dann `claude`).

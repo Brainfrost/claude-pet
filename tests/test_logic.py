@@ -129,3 +129,30 @@ def test_profile_adopt_and_archive(tmp_path, monkeypatch):
     assert p["name"] == "Krümel" and profile.load()["creature"] == "spatz"
     target = profile.archive()
     assert profile.load() is None and (tmp_path / "archiv").exists() and target.endswith("Krümel.json")
+
+
+def test_mehrere_pets_wechseln(tmp_path, monkeypatch):
+    """Pet beiseitelegen, neues adoptieren, zurückwechseln: Fortschritt und Tagebuch bleiben je Pet."""
+    import json
+    from claude_pet import profile
+    monkeypatch.setattr(profile, "DIR", str(tmp_path))
+    monkeypatch.setattr(profile, "PATH", str(tmp_path / "profile.json"))
+    monkeypatch.setattr(profile, "PETS", str(tmp_path / "pets"))
+    tilde = profile.adopt("katze", "faul", "Tilde")
+    tilde["xp"] = 863
+    profile.save(tilde)
+    (tmp_path / "tagebuch.json").write_text('{"von": "Tilde"}', encoding="utf-8")
+
+    pid = profile.park()                                      # "Neues Pet adoptieren …"
+    assert profile.load() is None and not (tmp_path / "tagebuch.json").exists()
+    profile.adopt("axolotl", "verspielt", "Lotti")
+    assert [p["name"] for _, p in profile.parked()] == ["Tilde"]
+    assert profile.unpark(pid) is False                       # nicht, solange ein Pet aktiv ist
+
+    lotti = profile.park()                                    # zurück zu Tilde
+    assert profile.unpark(pid) is True
+    back = profile.load()
+    assert back["name"] == "Tilde" and back["xp"] == 863
+    assert json.loads((tmp_path / "tagebuch.json").read_text(encoding="utf-8")) == {"von": "Tilde"}
+    assert [p["name"] for _, p in profile.parked()] == ["Lotti"] and lotti != pid
+    assert profile.label(back) == "Tilde – Katze (baby)"
